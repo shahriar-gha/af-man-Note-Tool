@@ -1,0 +1,6 @@
+__pycache__/
+*.deb
+*.bak
+*.asc
+SHA256SUMS
+build/

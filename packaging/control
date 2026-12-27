@@ -1,0 +1,26 @@
+Package: af-man
+Version: 1.0.0
+Section: utils
+Priority: optional
+Architecture: all
+Depends: python3, python3-pyqt6, qt6-svg-plugins | libqt6svg6, fonts-noto-core
+Recommends: qt6-wayland, fonts-jetbrains-mono
+Maintainer: Shahriar <shahriar.gha@gmail.com>
+Description: graphical notebook for commands and technical notes
+ af-man keeps commands, their explanations and other technical notes in
+ pages that read like a manual: a term followed by its description.
+ .
+ Notes are organised in a tree of groups, sections and branches, and each
+ of them can have several pages, shown as tabs.
+ .
+ Features:
+  * rich text: fonts, sizes, colours, bold, alignment and a format painter
+  * code boxes and inline code, with custom word highlighting
+  * pictures inside the pages
+  * search in all pages or in entry titles only
+  * JSON export and import
+  * adjustable colour theme
+ .
+ Each notebook is a single JSON file that can be kept in any directory.
+ Running af-man without a file name opens a read-only library of all the
+ notebooks created with it.
