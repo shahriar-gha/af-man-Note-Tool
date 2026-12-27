@@ -1531,10 +1531,11 @@ class FontBox(Base):
         win.toggle_edit()
         win.view.moveCursor(QTextCursor.MoveOperation.End)
         self.assertEqual(win.font_box.currentText(), "No Such Font")
-        family = next(f for f in af.QFontDatabase.families() if not af.QFontDatabase.isPrivateFamily(f))
-        win.view.selectAll()
-        win.apply_font_family(family)
-        self.assertEqual(win.font_box.currentText(), family)
+        for family in [f for f in af.QFontDatabase.families() if not af.QFontDatabase.isPrivateFamily(f)][:40]:
+            with self.subTest(family):          # aliases such as Monospace among them
+                win.view.selectAll()
+                win.apply_font_family(family)
+                self.assertEqual(win.font_box.currentText(), family)
 
 
 class CommandLine(Base):

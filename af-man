@@ -4127,8 +4127,11 @@ class MainWindow(QMainWindow):
             w.blockSignals(True)
         if self.font_box.findText(fams[0], Qt.MatchFlag.MatchFixedString) >= 0:
             self.font_box.setCurrentFont(QFont(fams[0]))
-        else:       # not on this computer: its name, not that of the font shown instead
+        else:
             self.font_box.setCurrentIndex(-1)
+        if self.font_box.currentText() != fams[0]:
+            # not on this computer, or an alias (Monospace): its own name, not that
+            # of the font shown for it
             self.font_box.setEditText(fams[0])
         self.font_box.lineEdit().setCursorPosition(0)     # a long name shows its start
         if not self.size_box.lineEdit().hasFocus():
