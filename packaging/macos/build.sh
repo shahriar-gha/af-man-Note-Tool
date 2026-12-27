@@ -9,7 +9,7 @@ arch=$(uname -m)
 rm -rf build dist
 mkdir -p build
 QT_QPA_PLATFORM=offscreen python packaging/macos/render.py icon build/icon.png
-pyinstaller --noconfirm --windowed --name af-man --icon build/icon.png \
+pyinstaller --noconfirm --windowed --name af-man --icon "$PWD/build/icon.png" \
     --osx-bundle-identifier io.github.shahriar-gha.af-man --specpath build af-man
 
 app=dist/af-man.app
