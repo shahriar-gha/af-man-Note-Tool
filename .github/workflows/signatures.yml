@@ -1,0 +1,35 @@
+name: Signatures
+
+# The checksums of a release are signed by hand, after it is published. Pushed as
+# signatures/<tag>/, they are checked against the release's files and added to it.
+
+on:
+  push:
+    branches: [main]
+    paths: ["signatures/**"]
+
+permissions:
+  contents: write
+
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNER: 2C89AFB036EC50315C454689F7A2437785069DC3
+        run: |
+          for dir in signatures/v*/; do
+            tag=$(basename "$dir")
+            if gh release view "$tag" --json assets --jq '.assets[].name' | grep -qx SHA256SUMS.asc; then
+              echo "$tag has its signature"
+              continue
+            fi
+            gpg --batch --import "$dir/af-man-public-key.asc"
+            gpg --batch --status-fd 1 --verify "$dir/SHA256SUMS.asc" "$dir/SHA256SUMS" | grep -q "VALIDSIG $SIGNER "
+            mkdir -p "files/$tag"
+            gh release download "$tag" --dir "files/$tag"
+            (cd "files/$tag" && sha256sum -c "$GITHUB_WORKSPACE/$dir/SHA256SUMS")
+            gh release upload "$tag" "$dir"SHA256SUMS "$dir"SHA256SUMS.asc "$dir"af-man-public-key.asc
+          done
