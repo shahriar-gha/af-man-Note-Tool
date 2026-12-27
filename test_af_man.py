@@ -75,6 +75,11 @@ def press(button):
     return lambda box: box.button(button).click()
 
 
+def titles(*texts):
+    """The titles of the message boxes a test expects: Qt shows none on macOS."""
+    return [""] * len(texts) if af.MAC else list(texts)
+
+
 class Answerer:
     """Answers the dialogs that come up, one answer each, in order. A dialog no
     answer was given for is recorded and closed, and so is one still up 3 s
@@ -326,7 +331,7 @@ class ClosingAsks(Base):
         ans = Answerer(press(SAVE))
         closed = win.close()
         ans.stop()
-        self.assertEqual(ans.seen, ["Unsaved changes"])
+        self.assertEqual(ans.seen, titles("Unsaved changes"))
         self.assertTrue(closed)
         self.assertEqual(self.read(p)["groups"][0]["name"], "Renamed")
 
@@ -335,7 +340,7 @@ class ClosingAsks(Base):
         ans = Answerer(press(NO))
         closed = win.close()
         ans.stop()
-        self.assertEqual(ans.seen, ["Unsaved changes"])
+        self.assertEqual(ans.seen, titles("Unsaved changes"))
         self.assertTrue(closed)
         self.assertEqual(p.read_bytes(), before)
 
@@ -344,7 +349,7 @@ class ClosingAsks(Base):
         ans = Answerer(press(CANCEL))
         closed = win.close()
         ans.stop()
-        self.assertEqual(ans.seen, ["Unsaved changes"])
+        self.assertEqual(ans.seen, titles("Unsaved changes"))
         self.assertFalse(closed)
         self.assertTrue(win.isVisible())
         self.assertTrue(win.store.modified)
@@ -359,7 +364,7 @@ class ClosingAsks(Base):
         ans = Answerer(press(SAVE))
         closed = win.close()
         ans.stop()
-        self.assertEqual(ans.seen, ["Unsaved changes"])
+        self.assertEqual(ans.seen, titles("Unsaved changes"))
         self.assertTrue(closed)
         self.assertIn("unsaved words", self.read(p)["groups"][0]["sections"][0]["pages"][0]["html"])
 
@@ -372,7 +377,7 @@ class ClosingAsks(Base):
             ans.stop()
         finally:
             os.chmod(self.tmp, 0o700)
-        self.assertEqual(ans.seen, ["Unsaved changes", "Not saved"])
+        self.assertEqual(ans.seen, titles("Unsaved changes", "Not saved"))
         self.assertFalse(closed)
         self.assertTrue(win.store.modified)
         self.assertEqual(p.read_bytes(), before)
@@ -443,7 +448,7 @@ class Export(Base):
         with mock.patch.object(af.QFileDialog, "getSaveFileName", return_value=(str(p), "")):
             self.assertFalse(win.export_json())
         ans.stop()
-        self.assertEqual(ans.seen, ["Not exported"])
+        self.assertEqual(ans.seen, titles("Not exported"))
         self.assertEqual(p.read_bytes(), before)
 
 
@@ -473,7 +478,7 @@ class Import(Base):
                 {"name": "S2", "tabs": [{"name": "T", "text": ""}]}]},
             {"name": "New", "sections": [{"name": "NS", "branches": [{"name": "NB", "tabs": [{"name": "x", "text": "y"}]}]}]}]})
         self.assertTrue(ok)
-        self.assertEqual(ans.seen, ["Imported"])
+        self.assertEqual(ans.seen, titles("Imported"))
         self.assertTrue(win.store.modified)
         self.assertEqual(p.read_bytes(), before, "only the disk writes the file")
         st = win.store
@@ -580,7 +585,7 @@ class Import(Base):
                     {"groups": [{"name": "G", "sections": "S"}]}):
             ok, ans = self.run_import(win, bad)
             self.assertFalse(ok)
-            self.assertEqual(ans.seen, ["Not imported"])
+            self.assertEqual(ans.seen, titles("Not imported"))
         self.assertEqual(json.dumps(win.store.data), before)
         self.assertFalse(win.store.modified)
 
@@ -1033,7 +1038,7 @@ class CodeFormatDialogs(Base):
             ans.stop()
         finally:
             af.QInputDialog.getText = old
-        self.assertEqual(ans.seen, ["New format"])
+        self.assertEqual(ans.seen, titles("New format"))
         self.assertEqual([(f["id"], f["name"]) for f in dlg.formats], [(5, "bash")])
         words = af.WordsDialog(None, "t", ["cp"], "hint")
         words.edit.setPlainText("mv\n  GROUP   BY \n\ncp\nORDER BY")
@@ -1061,7 +1066,7 @@ class CodeFormatDialogs(Base):
         ans = Answerer(press(QMessageBox.StandardButton.No))
         dlg.remove_kind(0, "Specific 2")                # words: asks first
         ans.stop()
-        self.assertEqual(ans.seen, ["Remove Specific 2"])
+        self.assertEqual(ans.seen, titles("Remove Specific 2"))
         self.assertEqual(len(dlg.current()["more"]), 1)
         self.assertEqual(af.clean_code_formats(dlg.formats)[0]["more"], [{"words": ["x"], "style": {}}])
 
@@ -1083,7 +1088,7 @@ class CodeFormatDialogs(Base):
             ans = Answerer(press(OK))
             self.assertFalse(words.rename_selected())               # "ls" is there already
             ans.stop()
-            self.assertEqual(ans.seen, ["Rename word"])
+            self.assertEqual(ans.seen, titles("Rename word"))
             self.assertFalse(words.rename_selected())               # cancelled
             self.assertFalse(words.rename_selected())               # empty
         finally:
@@ -1096,14 +1101,14 @@ class CodeFormatDialogs(Base):
         ans = Answerer(press(OK))
         self.assertFalse(words.add_typed())
         ans.stop()
-        self.assertEqual(ans.seen, ["Not added"])
+        self.assertEqual(ans.seen, titles("Not added"))
         self.assertEqual(words.words(), ["CREATE", "ALTER", "add", "ADD COLUMN"])   # other case, other length: fine
         self.assertEqual(words.edit.toPlainText(), "ADD\nGROUP BY")                # the refused stay in the box
         ans = Answerer(press(OK))
         words.accept()                                                             # refused: stays open
         ans.stop()
         self.assertEqual(words.result(), 0)
-        self.assertEqual(ans.seen, ["Not added"])
+        self.assertEqual(ans.seen, titles("Not added"))
         words.edit.clear()
         words.list.item(1).setSelected(True)
         old = af.QInputDialog.getText
@@ -1114,7 +1119,7 @@ class CodeFormatDialogs(Base):
             ans.stop()
         finally:
             af.QInputDialog.getText = old
-        self.assertEqual(ans.seen, ["Rename word"])
+        self.assertEqual(ans.seen, titles("Rename word"))
         self.assertEqual(words.words(), ["CREATE", "ALTER", "add", "ADD COLUMN"])
 
     def test_the_formats_dialog_tells_the_words_of_the_other_kinds(self):
@@ -1148,7 +1153,7 @@ class CodeFormatDialogs(Base):
             ans = Answerer(press(OK))
             self.assertFalse(dlg.rename_kind(f["switch"], "Operator"))
             ans.stop()
-            self.assertEqual(ans.seen, ["Rename Operator"])
+            self.assertEqual(ans.seen, titles("Rename Operator"))
             self.assertTrue(dlg.rename_kind(f["switch"], "Operator"))
             self.assertFalse(dlg.rename_kind(f["command"], "Keyword"))
         finally:
