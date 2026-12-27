@@ -116,7 +116,7 @@ class Answerer:
 class Base(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
-        self.tmp = Path(self._tmp.name)
+        self.tmp = Path(self._tmp.name).resolve()       # macOS: /var is a link
         af.CONFIG_FILE.unlink(missing_ok=True)
         shutil.rmtree(af.LIBRARY_DIR, ignore_errors=True)
 
@@ -1496,6 +1496,26 @@ class ChooseDialog(Base):
         got = af.choose_file()
         ans.stop()
         self.assertEqual(got, "")
+
+
+class OnAMac(Base):
+    def test_the_app_asks_what_to_open(self):
+        def click(text):
+            return lambda box: next(b for b in box.buttons() if text in b.text()).click()
+        for text, want in (("notebook", "file"), ("Library", "library"), ("Cancel", "")):
+            with self.subTest(text):
+                ans = Answerer(click(text))
+                got = af.ask_start()
+                ans.stop()
+                self.assertEqual((got, ans.unexpected + ans.stuck), (want, []))
+
+    def test_shortcuts_are_named_for_the_system(self):
+        was = af.MAC
+        self.addCleanup(setattr, af, "MAC", was)
+        af.MAC = True
+        self.assertEqual(af.keys("Save (Ctrl+S)"), "Save (\u2318S)")
+        af.MAC = False
+        self.assertEqual(af.keys("Save (Ctrl+S)"), "Save (Ctrl+S)")
 
 
 class CommandLine(Base):

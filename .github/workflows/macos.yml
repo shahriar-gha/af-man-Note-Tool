@@ -1,0 +1,48 @@
+name: macOS app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [macos]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: macos-15, arch: arm64}             # Apple Silicon
+          - {os: macos-15-intel, arch: x86_64}      # Intel
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: python -m pip install PyQt6 pyinstaller pillow
+      - name: Tests
+        run: python -B test_af_man.py
+      - name: Build the app and the disk image
+        run: packaging/macos/build.sh
+      - name: The app starts and stays open
+        run: |
+          QT_QPA_PLATFORM=offscreen dist/af-man.app/Contents/MacOS/af-man "$RUNNER_TEMP/new.json" &
+          pid=$!
+          sleep 15
+          kill -0 $pid
+          kill $pid
+      - name: Picture of the window
+        if: always()
+        run: python packaging/macos/render.py window window-${{ matrix.arch }}.png
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: af-man-macos-${{ matrix.arch }}
+          path: |
+            dist/*.dmg
+            window-*.png

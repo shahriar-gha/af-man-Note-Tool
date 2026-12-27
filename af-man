@@ -115,6 +115,9 @@ Until 2026-11-02 there was one notebook, ~/.local/share/af-man/af-man.json
 Opening a version-2 file turns it into version 3, its pictures taken into
 it, as an unsaved change; the theme becomes the app's when it has none yet.
 
+On macOS the shortcuts use the Command key, and the app (af-man.app), which is
+started without a terminal, first asks what to open: a notebook or the library.
+
 Usage: af-man             (the library: every linked notebook)
        af-man FILE
        af-man --choose [FILE]
@@ -155,6 +158,8 @@ IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".svg"}
 SIDEBAR_WIDTH, SIDEBAR_MIN, SIDEBAR_MAX = 240, 180, 900   # the sidebar's width: default, drag limits
 CONFIG_FILE = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / APP / "settings.json"
 VIEW_DIR = ICON_DIR.parent / "view"     # copies of pictures opened full size, named by their hash
+MAC = sys.platform == "darwin"
+MAC_APP = MAC and getattr(sys, "frozen", False)     # af-man.app, made by PyInstaller
 LIBRARY_DIR = Path(os.environ.get("AF_MAN_LIBRARY") or Path.home() / ".af-man-library")  # links to the notebooks
 IMAGES = "images"        # a page shows a picture as "images/<name>"; <name> is a key of the file's "images"
 
@@ -2287,7 +2292,7 @@ class WordsDialog(QDialog):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(20, 18, 20, 16)
         lay.setSpacing(8)
-        lab = QLabel("New words, one per line, then Add (or Ctrl+Enter)")
+        lab = QLabel(keys("New words, one per line, then Add (or Ctrl+Enter)"))
         lab.setObjectName("fieldLabel")
         lay.addWidget(lab)
         self.edit = QPlainTextEdit()
@@ -3344,7 +3349,7 @@ class MainWindow(QMainWindow):
         b = QToolButton()
         b.setIcon(icon(name, size))
         b.setIconSize(QSize(size, size))
-        b.setToolTip(tip)
+        b.setToolTip(keys(tip))
         b.setCursor(Qt.CursorShape.PointingHandCursor)
         b.setAutoRaise(True)
         if slot:
@@ -4778,6 +4783,33 @@ def write_arrow_icons(tag=""):
             f'stroke="{color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">{body}</svg>')
 
 
+def keys(text):
+    """A text that names shortcuts, as they are on this system (Qt itself turns
+    Ctrl into the Command key on macOS)."""
+    return text.replace("Ctrl+", "\u2318") if MAC else text
+
+
+def mac_fonts():
+    """macOS has none of af-man's fonts. Its own stand in for them, so that the
+    pages keep the same font names on every system."""
+    QFont.insertSubstitutions("monospace", ["Menlo"])
+    QFont.insertSubstitutions("DejaVu Sans", ["Helvetica Neue"])
+
+
+def ask_start():
+    """The Mac app's first question: "file", "library", or "" when cancelled."""
+    box = QMessageBox()
+    box.setWindowTitle(APP)
+    box.setText("What do you want to open?")
+    box.setInformativeText("The library shows all your notebooks together, read-only.")
+    file = box.addButton("Open or create a notebook\u2026", QMessageBox.ButtonRole.AcceptRole)
+    library = box.addButton("Library", QMessageBox.ButtonRole.ActionRole)
+    box.addButton(QMessageBox.StandardButton.Cancel)
+    box.setDefaultButton(file)
+    box.exec()
+    return {file: "file", library: "library"}.get(box.clickedButton(), "")
+
+
 def choose_file():
     """The menu launcher's FILE: an existing notebook, or a new name ("" when cancelled)."""
     dlg = QFileDialog(None, "Open or create a notebook", str(Path.home()),
@@ -4785,6 +4817,8 @@ def choose_file():
     dlg.setAcceptMode(QFileDialog.AcceptMode.AcceptSave)     # a new name can be typed in
     dlg.setOption(QFileDialog.Option.DontConfirmOverwrite)   # an existing file is opened, never replaced
     dlg.setLabelText(QFileDialog.DialogLabel.Accept, "Open")
+    if MAC:     # the system's own dialog would ask to replace an existing file
+        dlg.setOption(QFileDialog.Option.DontUseNativeDialog)
     return dlg.selectedFiles()[0] if dlg.exec() else ""
 
 
@@ -4804,17 +4838,24 @@ def main():
     app.setApplicationName(APP)
     app.setDesktopFileName(APP)
     app.setStyle("Fusion")
+    if MAC:
+        mac_fonts()
     font = QFont()
     font.setFamilies(UI_FONTS)
-    font.setPointSizeF(10)
+    font.setPointSizeF(13 if MAC else 10)       # a point is a pixel on macOS: 72 dpi, not 96
     app.setFont(font)
 
     def fail(msg):
         print(f"{APP}: {msg}", file=sys.stderr)
-        if args.choose:         # started from the menu: no terminal shows stderr
+        if args.choose or MAC_APP:      # started from the menu: no terminal shows stderr
             QMessageBox.critical(None, APP, msg)
         sys.exit(2)
 
+    if MAC_APP and args.file is None and not args.choose:
+        what = ask_start()
+        if not what:
+            return
+        args.choose = what == "file"
     if args.file is None and not args.choose:
         try:
             store = LibraryStore(LIBRARY_DIR)
