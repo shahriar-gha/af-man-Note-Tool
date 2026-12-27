@@ -20,12 +20,21 @@ manual: a term followed by its description.
 Download the `.deb` file from the Releases page, then:
 
 ```bash
-sudo apt install ./af-man_1.0.0_all.deb
+sudo apt install ./af-man_1.1.0_all.deb
 ```
 
 Installation was tested on Ubuntu 24.04 and 26.04, and on Debian 12 and 13.
 
-### Verify the download
+## Install (macOS 14 or newer)
+
+Download the `.dmg` file from the Releases page: `arm64` for Apple Silicon (M1
+and newer), `x86_64` for Intel. Open it and drag af-man onto Applications.
+
+The app is not signed with an Apple developer account, so macOS blocks it the
+first time: click Done, go to System Settings > Privacy & Security, scroll down
+and click "Open Anyway".
+
+## Verify the download
 
 Download `SHA256SUMS`, `SHA256SUMS.asc` and `af-man-public-key.asc` from the
 same release:
@@ -70,11 +79,11 @@ On older releases (Ubuntu 24.04, Debian 12) replace `qt6-svg-plugins` with `libq
 python3 test_af_man.py
 ```
 
-## Build the package
+## Build the packages
 
 ```bash
-mkdir -p build/af-man/DEBIAN build/af-man/usr/bin
-install -m 644 packaging/control build/af-man/DEBIAN/control
-install -m 755 af-man build/af-man/usr/bin/af-man
-dpkg-deb --build --root-owner-group build/af-man af-man_1.0.0_all.deb
+packaging/build-deb.sh          # Linux: dist/af-man_<version>_all.deb
+packaging/macos/build.sh        # macOS: dist/af-man_<version>_macos_<arch>.dmg
 ```
+
+GitHub Actions builds all of them for a tag `v<version>` and publishes the release.

@@ -1523,6 +1523,20 @@ class OnAMac(Base):
         self.assertEqual(af.keys("Save (Ctrl+S)"), "Save (Ctrl+S)")
 
 
+class FontBox(Base):
+    def test_a_font_this_computer_lacks_keeps_its_name(self):
+        win = self.window(self.write(notebook(
+            '<p><span style="font-family:\'No Such Font\'">one</span></p>')))
+        win.set_section("s1", select_pid="p1")
+        win.toggle_edit()
+        win.view.moveCursor(QTextCursor.MoveOperation.End)
+        self.assertEqual(win.font_box.currentText(), "No Such Font")
+        family = next(f for f in af.QFontDatabase.families() if not af.QFontDatabase.isPrivateFamily(f))
+        win.view.selectAll()
+        win.apply_font_family(family)
+        self.assertEqual(win.font_box.currentText(), family)
+
+
 class CommandLine(Base):
     def run_af_man(self, *args):
         return subprocess.run([sys.executable, AF_MAN, *args], capture_output=True, text=True,

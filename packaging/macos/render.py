@@ -1,13 +1,11 @@
-"""Pictures made with af-man itself.
-
-    render.py icon OUT.png          the app icon
-    render.py window OUT.png        the window with a sample page
-"""
+"""render.py OUT.png: a picture of af-man's window with a sample page."""
 import importlib.machinery
 import importlib.util
 import sys
 import tempfile
 from pathlib import Path
+
+from PyQt6.QtGui import QFontInfo
 
 sys.dont_write_bytecode = True
 script = Path(__file__).resolve().parents[2] / "af-man"
@@ -23,31 +21,33 @@ SAMPLE = {"groups": [{"name": "Linux", "sections": [{"name": "Files", "tabs": [{
     "branches": [{"name": "Links", "tabs": []}]}]}]}
 
 
-def main(what, out):
+def main(out):
     app = af.QApplication([])
     app.setStyle("Fusion")
-    if what == "icon":
-        pm = af.logo_pixmap(1024)
-    else:
-        if af.MAC:
-            af.mac_fonts()
-        font = af.QFont()
-        font.setFamilies(af.UI_FONTS)
-        font.setPointSizeF(13 if af.MAC else 10)
-        app.setFont(font)
-        af.write_arrow_icons()
-        app.setStyleSheet(af.themed(af.QSS))
-        with tempfile.TemporaryDirectory() as tmp:
-            store = af.Store(Path(tmp) / "sample.json")
-            af.import_data(store, SAMPLE, [])
-            win = af.MainWindow(store)
-            win.show()
-            for _ in range(20):
-                app.processEvents()
-            pm = win.grab()
+    if af.MAC:
+        af.mac_fonts()
+    font = af.QFont()
+    font.setFamilies(af.UI_FONTS)
+    font.setPointSizeF(10)
+    app.setFont(font)
+    af.write_arrow_icons()
+    app.setStyleSheet(af.themed(af.QSS))
+    with tempfile.TemporaryDirectory() as tmp:
+        store = af.Store(Path(tmp) / "sample.json")
+        af.import_data(store, SAMPLE, [])
+        win = af.MainWindow(store)
+        win.show()
+        for _ in range(20):
+            app.processEvents()
+        pm = win.grab()
     if pm.isNull() or not pm.save(out):
         sys.exit(f"{out} was not written")
     print(out, pm.width(), pm.height())
+    # sizes in pixels, as a note on the workflow run's page
+    px = {name: QFontInfo(f).pixelSize() for name, f in (
+        ("page", win.view.document().defaultFont()), ("sidebar", win.tree.font()), ("tabs", win.tabs.font()))}
+    print(f"::notice title=Window::{win.width()}x{win.height()} ratio {pm.devicePixelRatio()} text {px} "
+          f"font box {win.font_box.currentText()!r}")
 
 
 main(*sys.argv[1:])

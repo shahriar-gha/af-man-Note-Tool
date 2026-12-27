@@ -160,6 +160,9 @@ CONFIG_FILE = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 VIEW_DIR = ICON_DIR.parent / "view"     # copies of pictures opened full size, named by their hash
 MAC = sys.platform == "darwin"
 MAC_APP = MAC and getattr(sys, "frozen", False)     # af-man.app, made by PyInstaller
+if MAC:     # a point is a pixel there (72 dpi): text as large as on Linux (96), the rest of the window as it is
+    os.environ.setdefault("QT_FONT_DPI", "96")
+    os.environ.setdefault("QT_ENABLE_HIGHDPI_SCALING", "0")
 LIBRARY_DIR = Path(os.environ.get("AF_MAN_LIBRARY") or Path.home() / ".af-man-library")  # links to the notebooks
 IMAGES = "images"        # a page shows a picture as "images/<name>"; <name> is a key of the file's "images"
 
@@ -4122,7 +4125,11 @@ class MainWindow(QMainWindow):
         pt = fmt.fontPointSize() or (CODE_PT if in_box else DOC_PT)
         for w in (self.font_box, self.size_box):
             w.blockSignals(True)
-        self.font_box.setCurrentFont(QFont(fams[0]))
+        if self.font_box.findText(fams[0], Qt.MatchFlag.MatchFixedString) >= 0:
+            self.font_box.setCurrentFont(QFont(fams[0]))
+        else:       # not on this computer: its name, not that of the font shown instead
+            self.font_box.setCurrentIndex(-1)
+            self.font_box.setEditText(fams[0])
         self.font_box.lineEdit().setCursorPosition(0)     # a long name shows its start
         if not self.size_box.lineEdit().hasFocus():
             self.size_box.setCurrentText(f"{pt:g}")
@@ -4842,7 +4849,7 @@ def main():
         mac_fonts()
     font = QFont()
     font.setFamilies(UI_FONTS)
-    font.setPointSizeF(13 if MAC else 10)       # a point is a pixel on macOS: 72 dpi, not 96
+    font.setPointSizeF(10)
     app.setFont(font)
 
     def fail(msg):
